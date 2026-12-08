@@ -1,0 +1,40 @@
+name: Build the pinned 9288S application
+description: Install the SDK toolchain, validate D300 metadata, and build the installation assets
+inputs:
+  release-tag:
+    description: Optional Git tag, such as v0.1.0-alpha.1
+    required: false
+    default: ''
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: '3.12'
+    - name: Check SDK checkout and install dependencies
+      shell: pwsh
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PYTHONUTF8: '1'
+      run: |
+        $expected = git rev-parse HEAD:sdk
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        $installed = git -C sdk rev-parse HEAD
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        if ($installed -ne $expected) { throw 'The SDK checkout differs from the pinned gitlink.' }
+        python sdk/tools/bootstrap.py
+        exit $LASTEXITCODE
+    - name: Build and package the application
+      shell: pwsh
+      env:
+        PYTHONUTF8: '1'
+        RELEASE_TAG: ${{ inputs.release-tag }}
+      run: |
+        python build.py
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        if ($env:RELEASE_TAG) {
+          python tools/package_release.py --tag $env:RELEASE_TAG
+        } else {
+          python tools/package_release.py
+        }
+        exit $LASTEXITCODE

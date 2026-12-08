@@ -1,0 +1,15 @@
+/build/
+/dist/
+/firmware/
+/nand/
+/.deps/
+/toolchain/
+/.venv/
+__pycache__/
+*.py[cod]
+*.exe
+*.elf
+*.vram
+*.raw
+*.flat
+*.log
